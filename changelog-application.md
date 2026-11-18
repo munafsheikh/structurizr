@@ -1,5 +1,45 @@
 # Changelog
 
+## unreleased
+
+## local
+
+- Fixes https://github.com/structurizr/structurizr/issues/137 (Local multi-workspace home page returns HTTP 500 when the data directory contains a directory starting with "-").
+
+## mcp
+
+- Integrates the previously standalone MCP server via the new [mcp](https://docs.structurizr.com/mcp) command.
+
+## 2026.10.26
+
+## local
+
+- Fixes https://github.com/structurizr/structurizr/issues/135 (Decision explorer graph overflows its modal on wide screens).
+
+## server
+
+- Fixes https://github.com/structurizr/structurizr/issues/135 (Decision explorer graph overflows its modal on wide screens).
+
+## inspect
+
+- Fixes https://github.com/structurizr/structurizr/issues/131 (inspect exits successfully when 256 violations are shown).
+
+## 2026.09.19
+
+### local
+
+- Enhances quick navigation feature to include all workspaces on home page, irrespective of pagination (https://github.com/structurizr/structurizr/discussions/128).
+- Fixes https://github.com/structurizr/structurizr/issues/130 (Implied/linked relationships not highlighted according to selected perspective). 
+
+### server
+
+- Enhances quick navigation feature to include all workspaces on home page, irrespective of pagination (https://github.com/structurizr/structurizr/discussions/128).
+- Fixes https://github.com/structurizr/structurizr/issues/130 (Implied/linked relationships not highlighted according to selected perspective).
+
+### playground
+
+- Fixes https://github.com/structurizr/structurizr/issues/130 (Implied/linked relationships not highlighted according to selected perspective).
+
 ## 2026.06.28
 
 ### server
