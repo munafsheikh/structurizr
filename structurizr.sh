@@ -1,1 +1,2 @@
-java -jar structurizr-application/target/structurizr-1.0.0.war $@
+#!/usr/bin/env bash
+exec java --enable-native-access=ALL-UNNAMED -jar structurizr-application/target/structurizr-*.war "$@"

@@ -1,0 +1,139 @@
+name: CI
+
+# Build + unit tests for every module, then black-box end-to-end tests against the packaged
+# WAR (CLI + browser) and the Docker image. On main, refreshed doc screenshots are committed
+# back to docs/screenshots/. Releases are cut by release.yml after this workflow passes on main.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/screenshots/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - name: Build and unit test
+        run: mvn -B -DexcludedGroups=IntegrationTest -Dgpg.skip -Dmaven.javadoc.skip=true package
+      - name: Unit test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: '**/target/surefire-reports/'
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structurizr-war
+          path: structurizr-application/target/structurizr-*.war
+          retention-days: 3
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+      - name: Install Chromium for Playwright
+        # Keep in step with the com.microsoft.playwright version in structurizr-application/pom.xml.
+        run: |
+          PW_VERSION=$(sed -n '/<artifactId>playwright<\/artifactId>/{n;s/.*<version>\(.*\)<\/version>.*/\1/p}' structurizr-application/pom.xml)
+          echo "Playwright $PW_VERSION"
+          npx --yes "playwright@${PW_VERSION}" install --with-deps chromium
+      - name: End-to-end tests
+        run: scripts/e2e.sh
+      - name: E2E reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: structurizr-application/target/failsafe-reports/
+          retention-days: 7
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/
+          retention-days: 14
+
+  docker-smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: structurizr-war
+          path: structurizr-application/target/
+      - name: Build image
+        run: docker build -f structurizr-application/Dockerfiles/eclipse-temurin-noble -t structurizr:ci .
+      - name: CLI in image
+        run: |
+          docker run --rm structurizr:ci version
+          docker run --rm -v "$PWD/structurizr-workspace/structurizr-ws:/usr/local/structurizr" \
+            structurizr:ci validate -workspace workspace.dsl
+      - name: Local mode in image
+        run: |
+          cp -r structurizr-workspace/structurizr-ws "$RUNNER_TEMP/ws"
+          docker run -d --name structurizr -p 8080:8080 -v "$RUNNER_TEMP/ws:/usr/local/structurizr" structurizr:ci local
+          for i in $(seq 1 90); do
+            curl -fsS http://localhost:8080/health >/dev/null 2>&1 && break
+            sleep 2
+          done
+          curl -fsS http://localhost:8080/health
+          curl -fsS http://localhost:8080/workspace/1/diagrams | grep -q "Content Scheduling System"
+          curl -fsS http://localhost:8080/workspace/1/json | grep -q "SystemContext"
+      - name: Container logs
+        if: always()
+        run: docker logs structurizr || true
+
+  publish-screenshots:
+    # Commits refreshed screenshots to main, or to the PR branch for same-repo PRs (fork PRs
+    # only get the "screenshots" artifact). Pushes made with GITHUB_TOKEN do not trigger
+    # workflows, so this cannot loop.
+    needs: [e2e, docker-smoke]
+    if: >-
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: docs/screenshots/
+      - name: Commit if changed
+        run: |
+          git add docs/screenshots
+          if git diff --cached --quiet; then echo "Screenshots unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: refresh e2e screenshots"
+          git push
