@@ -1,1 +1,3 @@
-java -jar structurizr-mcp/target/structurizr-mcp-1.0.0.war $@
+#!/usr/bin/env bash
+# Runs the Structurizr MCP server (now the "mcp" command of the main application).
+exec java --enable-native-access=ALL-UNNAMED -jar structurizr-application/target/structurizr-*.war mcp "$@"

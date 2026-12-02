@@ -7,7 +7,7 @@
 .DEFAULT_GOAL := help
 
 # Variables
-COMPOSE := podman compose
+COMPOSE ?= docker compose
 CONTAINER := structurizr
 WORKSPACE := structurizr-ws
 DSL_FILE := $(WORKSPACE)/workspace.dsl

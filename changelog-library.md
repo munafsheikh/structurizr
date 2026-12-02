@@ -1,5 +1,17 @@
 # Changelog
 
+## v6.2.4 (26th October 2026)
+
+### structurizr-export
+
+- Fixes https://github.com/structurizr/structurizr/issues/132 (Mermaid sequence export fails to render messages containing semicolons).
+
+## v6.2.3 (17th September 2026)
+
+### structurizr-core
+
+- Fixes https://github.com/structurizr/structurizr/issues/119 ("generate system-landscape" missing group attributes).
+
 ## v6.2.2 (28th June 2026)
 
 ### structurizr-client

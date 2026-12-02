@@ -1,0 +1,74 @@
+name: Upstream Sync
+
+# Weekly comparison against the original project (structurizr/structurizr). When this fork is
+# behind, pushes the upstream head to the "upstream-sync" branch and opens (or refreshes) a PR
+# into main with the comparison. The PR's CI then proves the merge end to end.
+#
+# Requires Settings > Actions > General > "Allow GitHub Actions to create and approve pull
+# requests". PRs opened with GITHUB_TOKEN do not start CI on their own; set a SYNC_TOKEN secret
+# (fine-grained PAT: contents + pull-requests write) to have CI run automatically.
+
+on:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  UPSTREAM: https://github.com/structurizr/structurizr.git
+  SYNC_BRANCH: upstream-sync
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+      - name: Compare with upstream
+        id: cmp
+        run: |
+          git remote add upstream "$UPSTREAM"
+          git fetch -q upstream main
+          behind=$(git rev-list --count HEAD..upstream/main)
+          ahead=$(git rev-list --count --no-merges upstream/main..HEAD)
+          echo "behind=$behind" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Upstream comparison"
+            echo
+            echo "| | commits |"
+            echo "|---|---|"
+            echo "| behind \`structurizr/structurizr@main\` | $behind |"
+            echo "| ahead (fork-only, non-merge) | $ahead |"
+            echo
+            echo "### Incoming upstream commits"
+            echo '```'
+            git log --oneline --no-merges HEAD..upstream/main | head -100
+            echo '```'
+            echo
+            echo "### Fork-only changes vs upstream"
+            echo '```'
+            git diff --stat upstream/main...HEAD | tail -40
+            echo '```'
+          } > "$RUNNER_TEMP/body.md"
+          cat "$RUNNER_TEMP/body.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update sync PR
+        if: steps.cmp.outputs.behind != '0'
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          BEHIND: ${{ steps.cmp.outputs.behind }}
+        run: |
+          git push -f origin "upstream/main:refs/heads/$SYNC_BRANCH"
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$SYNC_BRANCH&state=open" --jq '.[0].number // empty')
+          if [[ -n "$existing" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$existing" -F body=@"$RUNNER_TEMP/body.md" >/dev/null
+            echo "Updated PR #$existing"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls" \
+              -f title="Sync with upstream ($BEHIND commits)" \
+              -f head="$SYNC_BRANCH" -f base=main -F body=@"$RUNNER_TEMP/body.md" --jq '.html_url'
+          fi

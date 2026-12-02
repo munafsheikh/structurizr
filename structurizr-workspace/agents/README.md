@@ -49,7 +49,7 @@ cd /path/to/Structurizr
 cp .env.example .env
 # Edit .env with your values
 
-# 3. Start Structurizr Lite
+# 3. Start Structurizr local
 podman compose up -d
 
 # 4. Access the UI
@@ -220,7 +220,7 @@ podman compose logs structurizr
 ss -tulpn | grep 8080
 
 # Try minimal container
-podman run --rm -it -p 8080:8080 structurizr/lite:latest
+podman run --rm -it -p 8080:8080 ghcr.io/munafsheikh/structurizr:latest local
 ```
 
 ### DSL errors?
@@ -253,7 +253,7 @@ podman compose restart structurizr
 
 ### Official Documentation
 - [Structurizr DSL Documentation](https://github.com/structurizr/dsl)
-- [Structurizr Lite](https://structurizr.com/help/lite)
+- [Structurizr local](https://docs.structurizr.com/local)
 - [C4 Model](https://c4model.com/)
 - [Structurizr Examples](https://github.com/structurizr/examples)
 
@@ -339,12 +339,12 @@ What becomes easier or more difficult to do because of this change?
 
 ## 📄 License
 
-This workspace configuration is part of your project. Structurizr Lite itself is licensed under the MIT License.
+This workspace configuration is part of your project. Structurizr local itself is licensed under the MIT License.
 
 ---
 
 **Last Updated:** 2026-01-13
 
-**Structurizr Version:** structurizr/lite:latest (DSL v5.0.1)
+**Structurizr Version:** ghcr.io/munafsheikh/structurizr:latest (DSL v5.0.1)
 
 **Maintained by:** [Your Name/Team]

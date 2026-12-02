@@ -17,7 +17,7 @@
 
 This guide provides systematic approaches to resolve any issue when working with:
 - Structurizr DSL files (`workspace.dsl`)
-- Structurizr Lite container
+- Structurizr local container
 - Podman/Docker Compose configuration
 - Environment files and settings
 
@@ -301,7 +301,7 @@ podman compose ps
 
 # Expected output:
 # NAME         IMAGE                        COMMAND     SERVICE       CREATED        STATUS        PORTS
-# structurizr  structurizr/lite:latest      ...         structurizr   X minutes ago  Up X minutes  8080:8080
+# structurizr  ghcr.io/munafsheikh/structurizr:latest      ...         structurizr   X minutes ago  Up X minutes  8080:8080
 
 # Check if container is running
 podman ps --filter "name=structurizr"
@@ -357,7 +357,7 @@ netstat -tulpn | grep 8080
 podman run --rm -it \
   -p 8080:8080 \
   -v ./structurizr-ws:/usr/local/structurizr:Z \
-  structurizr/lite:latest
+  ghcr.io/munafsheikh/structurizr:latest local
 
 # 4. Check volume mount permissions
 ls -la structurizr-ws/
@@ -464,7 +464,8 @@ Add resource limits to `compose.yaml`:
 ```yaml
 services:
   structurizr:
-    image: structurizr/lite:latest
+    image: ghcr.io/munafsheikh/structurizr:latest
+    command: ["local"]
     ports:
       - "8080:8080"
     volumes:
@@ -497,7 +498,7 @@ podman compose logs structurizr | grep -i graphviz
 ```
 
 **If Graphviz is disabled:**
-- The `structurizr/lite:latest` image should include Graphviz
+- The `ghcr.io/munafsheikh/structurizr:latest` image should include Graphviz
 - If using a different image, ensure Graphviz is installed
 
 **Manual layout override:**
@@ -1216,7 +1217,7 @@ podman compose logs structurizr --tail 20
 podman run --rm -it \
   -p 8080:8080 \
   -v $(pwd)/structurizr-ws:/usr/local/structurizr:Z \
-  structurizr/lite:latest
+  ghcr.io/munafsheikh/structurizr:latest local
 
 # If this works, issue is in compose.yaml
 ```
@@ -1226,7 +1227,7 @@ podman run --rm -it \
 # Try with minimal environment
 podman run --rm -it \
   -p 8080:8080 \
-  structurizr/lite:latest
+  ghcr.io/munafsheikh/structurizr:latest local
 
 # This runs with empty workspace
 # If this works, issue is in your workspace files
@@ -1293,7 +1294,7 @@ grep "include" views.txt
 
 #### Enable DSL Debug Mode
 
-While Structurizr Lite doesn't have a built-in debug mode, you can:
+While Structurizr local doesn't have a built-in debug mode, you can:
 
 ```bash
 # Run container with verbose Java logging
@@ -1301,7 +1302,7 @@ podman run --rm -it \
   -p 8080:8080 \
   -v $(pwd)/structurizr-ws:/usr/local/structurizr:Z \
   -e JAVA_OPTS="-Dlogging.level.com.structurizr=DEBUG" \
-  structurizr/lite:latest
+  ghcr.io/munafsheikh/structurizr:latest local
 ```
 
 #### Monitor File Changes
@@ -1471,7 +1472,7 @@ podman compose exec structurizr ls -la /usr/local/structurizr
 # If this fails, volume mount is the issue
 
 # 5. Try without volume mount
-podman run --rm -it -p 8080:8080 structurizr/lite:latest
+podman run --rm -it -p 8080:8080 ghcr.io/munafsheikh/structurizr:latest local
 # If this works, issue is with your workspace files
 
 # 6. Check SELinux
@@ -1490,7 +1491,7 @@ chcon -Rt container_file_t structurizr-ws/
 ### Official Documentation
 
 - **Structurizr DSL Language Reference**: https://github.com/structurizr/dsl/tree/master/docs
-- **Structurizr Lite**: https://structurizr.com/help/lite
+- **Structurizr local**: https://docs.structurizr.com/local
 - **C4 Model**: https://c4model.com/
 - **Structurizr Examples**: https://github.com/structurizr/examples
 
@@ -1710,7 +1711,7 @@ Issue Encountered
 │  ├─ Check logs: podman compose logs structurizr
 │  ├─ Check port: ss -tulpn | grep 8080
 │  ├─ Check permissions: ls -la structurizr-ws/
-│  └─ Try minimal container: podman run --rm -it -p 8080:8080 structurizr/lite
+│  └─ Try minimal container: podman run --rm -it -p 8080:8080 ghcr.io/munafsheikh/structurizr:latest local
 │
 ├─ DSL parsing error
 │  ├─ Check error message for line number
@@ -1969,7 +1970,8 @@ version: '3.8'
 
 services:
   structurizr:
-    image: structurizr/lite:latest
+    image: ghcr.io/munafsheikh/structurizr:latest
+    command: ["local"]
     container_name: structurizr
     ports:
       - "8080:8080"
