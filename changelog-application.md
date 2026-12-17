@@ -6,9 +6,17 @@
 
 - Fixes https://github.com/structurizr/structurizr/issues/137 (Local multi-workspace home page returns HTTP 500 when the data directory contains a directory starting with "-").
 
+## server
+
+ - Fixes https://github.com/structurizr/structurizr/issues/144 (Workspace locked between diagrams edited).
+
 ## mcp
 
 - Integrates the previously standalone MCP server via the new [mcp](https://docs.structurizr.com/mcp) command.
+
+## export
+
+- Fixes https://github.com/structurizr/structurizr/issues/142 (Mermaid export: linkStyle default fill:#ffffff paints over subgraph borders).
 
 ## 2026.10.26
 
